@@ -1,0 +1,12 @@
+{
+  "title": "Synthetic sample data",
+  "purpose": "Local viewer testing only",
+  "items": [
+    {
+      "label": "Sample A"
+    },
+    {
+      "label": "Sample B"
+    }
+  ]
+}

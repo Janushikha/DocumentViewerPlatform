@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm install --global npm@11.21.3
+      - run: npm ci
+      - run: npm run format:check
+      - run: npx nx run-many --target=lint --all
+      - run: npx nx run-many --target=test --projects=web,api
+      - run: npx nx run-many --target=build --projects=web,api

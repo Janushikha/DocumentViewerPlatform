@@ -1,0 +1,8 @@
+.git
+.nx
+node_modules
+**/dist
+**/test-output
+.env
+.env.*
+!.env.example

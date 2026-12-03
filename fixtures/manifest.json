@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sample-policy",
+    "title": "Sample Policy",
+    "format": "pdf",
+    "mimeType": "application/pdf",
+    "category": "pdf",
+    "fileName": "sample-policy.pdf"
+  },
+  {
+    "id": "sample-guide",
+    "title": "Sample Guide",
+    "format": "docx",
+    "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "category": "office",
+    "fileName": "sample-guide.docx"
+  },
+  {
+    "id": "sample-metrics",
+    "title": "Sample Metrics",
+    "format": "xlsx",
+    "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "category": "office",
+    "fileName": "sample-metrics.xlsx"
+  },
+  {
+    "id": "sample-briefing",
+    "title": "Sample Briefing",
+    "format": "pptx",
+    "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "category": "office",
+    "fileName": "sample-briefing.pptx"
+  },
+  {
+    "id": "sample-image",
+    "title": "Sample Image",
+    "format": "png",
+    "mimeType": "image/png",
+    "category": "image",
+    "fileName": "sample-image.png"
+  },
+  {
+    "id": "sample-notes",
+    "title": "Sample Notes",
+    "format": "txt",
+    "mimeType": "text/plain",
+    "category": "text",
+    "fileName": "sample-notes.txt"
+  },
+  {
+    "id": "sample-records",
+    "title": "Sample Records",
+    "format": "csv",
+    "mimeType": "text/csv",
+    "category": "data",
+    "fileName": "sample-records.csv"
+  },
+  {
+    "id": "sample-data",
+    "title": "Sample Data",
+    "format": "json",
+    "mimeType": "application/json",
+    "category": "data",
+    "fileName": "sample-data.json"
+  }
+]

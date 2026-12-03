@@ -1,0 +1,2 @@
+Synthetic sample notes
+For local viewer testing only.

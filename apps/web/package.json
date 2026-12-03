@@ -1,0 +1,11 @@
+{
+  "name": "@org/web",
+  "version": "0.0.1",
+  "private": true,
+  "dependencies": {
+    "@org/shared-types": "0.0.1"
+  },
+  "nx": {
+    "name": "web"
+  }
+}

@@ -1,0 +1,67 @@
+name: document-viewer-week1
+
+services:
+  onlyoffice:
+    image: onlyoffice/documentserver:9.2.1
+    environment:
+      JWT_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:${ONLYOFFICE_PORT:-8080}:80'
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'curl -fsS http://localhost/healthcheck | grep -q true']
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ['npx', 'nx', 'serve', 'api']
+    environment:
+      PORT: '3000'
+      WEB_ORIGIN: 'http://localhost:${WEB_PORT:-5173}'
+      FIXTURES_DIR: /workspace/fixtures
+    ports:
+      - '127.0.0.1:${API_PORT:-3000}:3000'
+    volumes:
+      - ./fixtures:/workspace/fixtures:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ['npx', 'nx', 'serve', 'web']
+    environment:
+      VITE_API_BASE_URL: 'http://localhost:${API_PORT:-3000}'
+    ports:
+      - '127.0.0.1:${WEB_PORT:-5173}:5173'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:5173').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
