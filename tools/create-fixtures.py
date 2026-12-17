@@ -59,14 +59,14 @@ def png_chunk(chunk_type: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + chunk_type + data + struct.pack(">I", checksum)
 
 
-def write_png(path: Path) -> None:
+def write_png(path: Path, border_color: tuple[int, int, int] = (34, 92, 141)) -> None:
     width, height = 320, 180
     rows = bytearray()
     for y in range(height):
         rows.append(0)
         for x in range(width):
             if x < 12 or y < 12 or x >= width - 12 or y >= height - 12:
-                rows.extend((34, 92, 141))
+                rows.extend(border_color)
             else:
                 rows.extend((226, 238, 248))
 
@@ -261,6 +261,7 @@ def main() -> None:
     write_xlsx(FIXTURES / "sample-metrics.xlsx")
     write_pptx(FIXTURES / "sample-briefing.pptx")
     write_png(FIXTURES / "sample-image.png")
+    write_png(FIXTURES / "sample-image-alt.png", border_color=(54, 112, 80))
 
     print(f"Generated {len(list(FIXTURES.iterdir()))} synthetic fixtures in {FIXTURES}")
 

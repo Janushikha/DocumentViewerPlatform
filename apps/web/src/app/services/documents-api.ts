@@ -3,6 +3,7 @@ import type {
   DocumentFormat,
   DocumentListItem,
   DocumentListResponse,
+  DocumentMetadata,
 } from '@org/shared-types';
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
@@ -54,6 +55,19 @@ function isDocumentListResponse(value: unknown): value is DocumentListResponse {
   return Array.isArray(documents) && documents.every(isDocumentListItem);
 }
 
+function isDocumentMetadata(value: unknown): value is DocumentMetadata {
+  if (!isDocumentListItem(value) || !('policy' in value)) {
+    return false;
+  }
+  const policy = value.policy;
+  return (
+    typeof policy === 'object' &&
+    policy !== null &&
+    'access' in policy &&
+    policy.access === 'read-only'
+  );
+}
+
 export async function getDocuments(
   signal?: AbortSignal,
 ): Promise<DocumentListItem[]> {
@@ -69,4 +83,28 @@ export async function getDocuments(
   }
 
   return payload.documents;
+}
+
+function documentUrl(id: string): string {
+  return `${apiBaseUrl}/api/documents/${encodeURIComponent(id)}`;
+}
+
+export function getDocumentContentUrl(id: string): string {
+  return `${documentUrl(id)}/content`;
+}
+
+export async function getDocumentMetadata(
+  id: string,
+  signal: AbortSignal,
+): Promise<DocumentMetadata> {
+  const response = await fetch(documentUrl(id), { signal });
+  if (!response.ok) {
+    throw new Error(`Document details request failed (${response.status}).`);
+  }
+
+  const payload: unknown = await response.json();
+  if (!isDocumentMetadata(payload) || payload.id !== id) {
+    throw new Error('The API returned invalid document details.');
+  }
+  return payload;
 }

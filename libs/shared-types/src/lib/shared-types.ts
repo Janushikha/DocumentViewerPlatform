@@ -24,6 +24,12 @@ export interface DocumentListResponse {
   documents: DocumentListItem[];
 }
 
+export interface DocumentMetadata extends DocumentListItem {
+  policy: {
+    access: 'read-only';
+  };
+}
+
 export interface HealthResponse {
   status: 'ok';
 }

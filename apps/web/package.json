@@ -3,7 +3,8 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
-    "@org/shared-types": "0.0.1"
+    "@org/shared-types": "0.0.1",
+    "pdfjs-dist": "6.5.438"
   },
   "nx": {
     "name": "web"
