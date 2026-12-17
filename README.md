@@ -2,7 +2,7 @@
 
 A local-only proof of concept for browsing and previewing controlled sample documents. The Nx workspace contains a React catalogue and preview UI, a NestJS streaming API, shared TypeScript contracts, synthetic fixtures, automated checks, and a Docker Compose stack with ONLYOFFICE Docs.
 
-Week 2 previews PDF, PNG, JPEG, TXT, CSV, and JSON through the backend. Office previews and AI features are planned for later milestones.
+The local catalogue previews PDF, PNG, JPEG, TXT, CSV, and JSON through the backend. Week 3 adds read-only DOCX, XLSX, and PPTX previews through ONLYOFFICE.
 
 ## Architecture
 
@@ -13,10 +13,10 @@ Browser
        v
   NestJS API (apps/api) ---> fixed fixture manifest ---> fixtures/documents
 
-Docker Compose also starts local ONLYOFFICE Docs for the later Office-preview work.
+Browser ---> ONLYOFFICE Docs ---> signed file link on the NestJS API
 ```
 
-`libs/shared-types` contains the public API contracts. The API reads the local manifest, returns public metadata, and streams approved non-Office files by ID. Fixture filenames and local filesystem paths stay on the server.
+`libs/shared-types` contains the public API contracts. The API resolves approved document IDs through the local manifest. It streams non-Office files directly and issues a signed, read-only editor configuration for Office files. ONLYOFFICE retrieves the selected Office file through an expiring link scoped to its ID. Fixture filenames and local filesystem paths stay on the server.
 
 ## Project structure
 
@@ -43,11 +43,18 @@ docs/                  Short project notes and meeting summaries
 
 ## Start the local stack
 
-From the repository root in PowerShell:
+From the repository root in PowerShell, create your local configuration if needed and generate a secret.
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+In `.env`, set `ONLYOFFICE_JWT_SECRET` to the generated value. This file is ignored by Git. Start the containers after saving it.
+
+```powershell
 docker compose up -d --build
+docker compose ps --all
 ```
 
 Open the catalogue at <http://localhost:5173>. The API health check is at <http://localhost:3000/health>, the document list is at <http://localhost:3000/api/documents>, and ONLYOFFICE health is at <http://localhost:8080/healthcheck>.
@@ -65,9 +72,9 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the catalogue and choose **Preview** on a sample. Use this mode or Compose to run the UI and API, since both use the same default ports. Separate terminals can use `npm.cmd run dev:web` and `npm.cmd run dev:api`.
+Choose **Preview** on a sample. Direct Node development supports the non-Office previews. Run the Compose stack to also preview Office documents. Stop the local dev servers before starting Compose on the same ports.
 
-The ports can be changed in `.env`. The Compose API service mounts `fixtures/` read-only. The ONLYOFFICE JWT setting is disabled only for this local foundation; do not expose this setup to a network or use it for real documents.
+The browser loads ONLYOFFICE at `http://localhost:8080`. The ONLYOFFICE container fetches documents from `http://api:3000` on the Compose network. Change published ports in `.env` if needed. The API mounts the fixtures read-only, and JWT validation uses the same secret in the API and Document Server. The stack is intended for local synthetic fixtures.
 
 ## Fixtures
 
@@ -82,15 +89,20 @@ The API checks the manifest structure, duplicate IDs, safe filenames, and whethe
 | Text         | `sample-notes`                     |
 | CSV          | `sample-records` (text preview)    |
 | JSON         | `sample-data` (formatted preview)  |
+| Word         | `sample-guide` (ONLYOFFICE)        |
+| Excel        | `sample-metrics` (ONLYOFFICE)      |
+| PowerPoint   | `sample-briefing` (ONLYOFFICE)     |
 
 ## API
 
-| Method | Endpoint                     | Purpose                                                 |
-| ------ | ---------------------------- | ------------------------------------------------------- |
-| `GET`  | `/health`                    | API health                                              |
-| `GET`  | `/api/documents`             | List public catalogue metadata                          |
-| `GET`  | `/api/documents/:id`         | Fetch public metadata and a mock read-only policy       |
-| `GET`  | `/api/documents/:id/content` | Stream a non-Office fixture and support PDF byte ranges |
+| Method | Endpoint                                | Purpose                                                     |
+| ------ | --------------------------------------- | ----------------------------------------------------------- |
+| `GET`  | `/health`                               | API health                                                  |
+| `GET`  | `/api/documents`                        | List public catalogue metadata                              |
+| `GET`  | `/api/documents/:id`                    | Fetch public metadata and a mock read-only policy           |
+| `GET`  | `/api/documents/:id/content`            | Stream a non-Office fixture and support PDF byte ranges     |
+| `GET`  | `/api/documents/:id/onlyoffice-config`  | Create a signed, read-only Office preview configuration     |
+| `GET`  | `/api/documents/:id/onlyoffice-content` | Stream the Office fixture identified by a valid signed link |
 
 Unknown IDs return `404`. The PDF endpoint serves one byte range at a time and returns `416` for a range outside the file. The mock policy describes the local demo's read-only behavior.
 
@@ -106,10 +118,13 @@ npm.cmd run check
 
 This checks formatting, linting, unit tests, and production builds. The same checks run in GitHub Actions on pushes to `main` and pull requests. The workflow does not build or publish a deployment image.
 
+For the Office demo, open **Sample Guide**, **Sample Metrics**, and **Sample Briefing** in the browser. To check recovery, return to the catalogue, stop ONLYOFFICE with `docker compose stop onlyoffice`, and open an Office sample. Start it again with `docker compose up -d onlyoffice`, wait for its health check, and click **Retry**.
+
 ## Troubleshooting
 
 - If Compose cannot connect to Docker, start Docker Desktop and make sure its Linux container engine is running, then retry `docker compose up --build`.
 - If PowerShell says `npm.ps1` is not digitally signed, use `npm.cmd` as shown in this README. This avoids changing the machine-wide execution policy.
 - If the API reports a missing manifest or fixture file, run `npm.cmd run fixtures` from the workspace root.
 - If the browser cannot reach the API, confirm both services are running and that `WEB_PORT` and `API_PORT` in `.env` match the browser URL and the API URL used by the Vite app.
-- ONLYOFFICE may take a minute to become healthy on its first start while its image initializes.
+- The first ONLYOFFICE start can take a few minutes. Its health endpoint can respond while the editor is still initializing. If the preview times out, wait for the service to finish starting and click **Retry**.
+- If the Office viewer reports an unavailable setup, check that `ONLYOFFICE_JWT_SECRET` is set in `.env` and that ONLYOFFICE is healthy. Run `docker compose up -d` after changing the secret so Compose updates both services.

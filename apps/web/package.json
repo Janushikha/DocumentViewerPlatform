@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
+    "@onlyoffice/document-editor-react": "2.3.0",
     "@org/shared-types": "0.0.1",
     "pdfjs-dist": "6.5.438"
   },

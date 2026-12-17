@@ -5,8 +5,31 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import type { OnlyOfficeConfigResponse } from '@org/shared-types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './app';
+
+vi.mock('@onlyoffice/document-editor-react', () => ({
+  DocumentEditor: ({
+    config,
+    onLoadComponentError,
+  }: {
+    config: OnlyOfficeConfigResponse['config'] & {
+      events: { onDocumentReady: () => void };
+    };
+    onLoadComponentError: () => void;
+  }) => (
+    <div>
+      <p>Office editor in {config.editorConfig.mode} mode</p>
+      <button type="button" onClick={onLoadComponentError}>
+        Simulate Office outage
+      </button>
+      <button type="button" onClick={config.events.onDocumentReady}>
+        Simulate Office ready
+      </button>
+    </div>
+  ),
+}));
 
 afterEach(() => {
   cleanup();
@@ -108,7 +131,7 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('shows a clear state for Office documents without loading preview bytes', async () => {
+  it('opens a read-only Office preview and retries after a viewer outage', async () => {
     const document = {
       id: 'sample-guide',
       title: 'Sample Guide',
@@ -117,21 +140,49 @@ describe('App', () => {
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       category: 'office',
     };
+    const details = { ...document, policy: { access: 'read-only' } };
+    const onlyOffice: OnlyOfficeConfigResponse = {
+      documentServerUrl: 'http://localhost:8080',
+      config: {
+        documentType: 'word',
+        document: {
+          fileType: 'docx',
+          key: 'sample-guide',
+          title: 'Sample Guide',
+          url: 'http://api:3000/api/documents/sample-guide/onlyoffice-content',
+          permissions: { edit: false },
+        },
+        editorConfig: { mode: 'view' },
+        token: 'test-editor-token',
+      },
+    };
     const fetchDocument = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ documents: [document] }))
-      .mockResolvedValueOnce(
-        Response.json({ ...document, policy: { access: 'read-only' } }),
-      );
+      .mockResolvedValueOnce(Response.json(details))
+      .mockResolvedValueOnce(Response.json(onlyOffice))
+      .mockResolvedValueOnce(Response.json(details))
+      .mockResolvedValueOnce(Response.json(onlyOffice));
     vi.stubGlobal('fetch', fetchDocument);
 
     render(<App />);
     fireEvent.click(
       await screen.findByRole('button', { name: 'Preview Sample Guide' }),
     );
-    expect(
-      await screen.findByText('Office previews are not available yet.'),
-    ).toBeTruthy();
-    expect(fetchDocument).toHaveBeenCalledTimes(2);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Simulate Office outage' }),
+    );
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Check that ONLYOFFICE is running',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Simulate Office ready' }),
+    );
+    expect(screen.getByText('Office editor in view mode')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(fetchDocument.mock.calls[4]?.[0]).toMatch(
+      /\/api\/documents\/sample-guide\/onlyoffice-config$/,
+    );
   });
 });

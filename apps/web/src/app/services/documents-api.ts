@@ -4,6 +4,7 @@ import type {
   DocumentListItem,
   DocumentListResponse,
   DocumentMetadata,
+  OnlyOfficeConfigResponse,
 } from '@org/shared-types';
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
@@ -68,6 +69,39 @@ function isDocumentMetadata(value: unknown): value is DocumentMetadata {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isOnlyOfficeConfig(value: unknown): value is OnlyOfficeConfigResponse {
+  if (
+    !isRecord(value) ||
+    typeof value.documentServerUrl !== 'string' ||
+    !isRecord(value.config)
+  ) {
+    return false;
+  }
+  const { documentType, document, editorConfig, token } = value.config;
+  return (
+    (documentType === 'word' ||
+      documentType === 'cell' ||
+      documentType === 'slide') &&
+    isRecord(document) &&
+    (document.fileType === 'docx' ||
+      document.fileType === 'xlsx' ||
+      document.fileType === 'pptx') &&
+    typeof document.key === 'string' &&
+    typeof document.title === 'string' &&
+    typeof document.url === 'string' &&
+    isRecord(document.permissions) &&
+    document.permissions.edit === false &&
+    isRecord(editorConfig) &&
+    editorConfig.mode === 'view' &&
+    typeof token === 'string' &&
+    token.length > 0
+  );
+}
+
 export async function getDocuments(
   signal?: AbortSignal,
 ): Promise<DocumentListItem[]> {
@@ -105,6 +139,28 @@ export async function getDocumentMetadata(
   const payload: unknown = await response.json();
   if (!isDocumentMetadata(payload) || payload.id !== id) {
     throw new Error('The API returned invalid document details.');
+  }
+  return payload;
+}
+
+export async function getOnlyOfficeConfig(
+  id: string,
+  signal: AbortSignal,
+): Promise<OnlyOfficeConfigResponse> {
+  const response = await fetch(`${documentUrl(id)}/onlyoffice-config`, {
+    signal,
+  });
+  if (response.status === 503) {
+    throw new Error('Office previews need the ONLYOFFICE Docker setup.');
+  }
+  if (!response.ok) {
+    throw new Error(`Office preview request failed (${response.status}).`);
+  }
+  const payload: unknown = await response.json();
+  if (!isOnlyOfficeConfig(payload)) {
+    throw new Error(
+      'The API returned an invalid Office preview configuration.',
+    );
   }
   return payload;
 }

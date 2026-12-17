@@ -64,10 +64,11 @@
     }
   },
   "dependencies": {
-    "@org/shared-types": "0.0.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "12.0.5",
     "@nestjs/platform-express": "^11.0.0",
+    "@org/shared-types": "0.0.1",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.0",
     "tslib": "^2.3.0"

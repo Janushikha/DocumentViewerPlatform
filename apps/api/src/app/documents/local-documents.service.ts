@@ -149,9 +149,12 @@ export class LocalDocumentsService {
     };
   }
 
-  async openContent(id: string) {
+  async openContent(
+    id: string,
+    preview: 'non-office' | 'office' = 'non-office',
+  ) {
     const entry = this.getEntry(id);
-    if (entry.category === 'office') {
+    if ((entry.category === 'office') !== (preview === 'office')) {
       throw new NotFoundException('Document preview is unavailable.');
     }
 
@@ -166,7 +169,12 @@ export class LocalDocumentsService {
       if (!stats.isFile()) {
         throw new Error('Expected a regular fixture file.');
       }
-      return { file, size: stats.size, mimeType: entry.mimeType };
+      return {
+        file,
+        size: stats.size,
+        modifiedAt: stats.mtimeMs,
+        mimeType: entry.mimeType,
+      };
     } catch {
       await file?.close();
       throw new NotFoundException('Document content is unavailable.');
