@@ -5,7 +5,10 @@ describe('LocalDocumentsService', () => {
     const service = new LocalDocumentsService();
     const response = service.listDocuments();
 
-    expect(response.documents).toHaveLength(8);
+    expect(response.documents).toHaveLength(9);
+    expect(
+      response.documents.filter(({ category }) => category !== 'office'),
+    ).toHaveLength(6);
     expect(response.documents[0]).toMatchObject({
       id: expect.any(String),
       title: expect.any(String),

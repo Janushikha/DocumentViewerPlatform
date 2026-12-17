@@ -48,6 +48,14 @@
     "fileName": "sample-notes.txt"
   },
   {
+    "id": "sample-image-alt",
+    "title": "Sample Image (Green Border)",
+    "format": "png",
+    "mimeType": "image/png",
+    "category": "image",
+    "fileName": "sample-image-alt.png"
+  },
+  {
     "id": "sample-records",
     "title": "Sample Records",
     "format": "csv",

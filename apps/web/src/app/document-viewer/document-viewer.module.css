@@ -1,0 +1,98 @@
+.viewer {
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #dfe7ef;
+  border-radius: 1.25rem;
+  background: #fff;
+}
+
+.header,
+.metadata,
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.header {
+  justify-content: space-between;
+}
+
+.header h1 {
+  margin: 0;
+  color: #15283d;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.metadata {
+  margin: 1.25rem 0;
+  padding: 0 0 1.25rem;
+  border-bottom: 1px solid #e8edf2;
+  overflow-wrap: anywhere;
+}
+
+.metadata dt {
+  color: #52657a;
+  font-size: 0.8rem;
+}
+
+.metadata dd {
+  margin: 0.25rem 0 0;
+}
+
+.button {
+  border: 1px solid #d4e2f1;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  background: #edf4fb;
+  color: #245c8d;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.stage,
+.error {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #f4f7fa;
+}
+
+.error {
+  background: #fff7f7;
+  color: #8d2929;
+}
+
+.error p {
+  margin: 0 0 0.75rem;
+}
+
+.image,
+.pdf {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.pdf {
+  background: #fff;
+}
+
+.pagination {
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.text {
+  max-height: 65vh;
+  margin: 0;
+  overflow: auto;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

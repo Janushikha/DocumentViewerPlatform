@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DocumentListItem } from '@org/shared-types';
+import { DocumentViewerShell } from './document-viewer/document-viewer-shell';
 import { getDocuments } from './services/documents-api';
 import styles from './app.module.css';
 
@@ -8,6 +9,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const [selectedDocument, setSelectedDocument] =
+    useState<DocumentListItem | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,6 +41,17 @@ export function App() {
     void loadDocuments();
     return () => controller.abort();
   }, [reloadKey]);
+
+  if (selectedDocument) {
+    return (
+      <main className={styles.page}>
+        <DocumentViewerShell
+          document={selectedDocument}
+          onClose={() => setSelectedDocument(null)}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className={styles.page}>
@@ -100,6 +114,14 @@ export function App() {
                   <p>{document.mimeType}</p>
                 </div>
                 <span className={styles.category}>{document.category}</span>
+                <button
+                  type="button"
+                  className={styles.preview}
+                  aria-label={`Preview ${document.title}`}
+                  onClick={() => setSelectedDocument(document)}
+                >
+                  Preview
+                </button>
               </li>
             ))}
           </ul>

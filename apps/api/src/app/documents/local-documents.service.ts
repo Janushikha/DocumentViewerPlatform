@@ -1,29 +1,31 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { constants, existsSync, lstatSync, readFileSync } from 'node:fs';
+import { lstat, open, type FileHandle } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type {
   DocumentCategory,
   DocumentFormat,
   DocumentListItem,
   DocumentListResponse,
+  DocumentMetadata,
 } from '@org/shared-types';
 
 interface FixtureManifestEntry extends DocumentListItem {
   fileName: string;
 }
 
-const supportedFormats: readonly DocumentFormat[] = [
-  'pdf',
-  'docx',
-  'xlsx',
-  'pptx',
-  'png',
-  'jpg',
-  'jpeg',
-  'txt',
-  'csv',
-  'json',
-];
+const mimeTypes: Record<DocumentFormat, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  json: 'application/json',
+};
 
 const supportedCategories: readonly DocumentCategory[] = [
   'pdf',
@@ -45,21 +47,28 @@ function isFixtureManifestEntry(value: unknown): value is FixtureManifestEntry {
   const { id, title, format, mimeType, category, fileName } = value;
   return (
     typeof id === 'string' &&
+    /^[a-z0-9][a-z0-9-]*$/.test(id) &&
     typeof title === 'string' &&
     typeof format === 'string' &&
-    supportedFormats.some((supportedFormat) => supportedFormat === format) &&
-    typeof mimeType === 'string' &&
+    Object.hasOwn(mimeTypes, format) &&
+    mimeType === mimeTypes[format as DocumentFormat] &&
     typeof category === 'string' &&
     supportedCategories.some(
       (supportedCategory) => supportedCategory === category,
     ) &&
     typeof fileName === 'string' &&
-    fileName.length > 0 &&
-    fileName !== '.' &&
-    fileName !== '..' &&
-    !fileName.includes('/') &&
-    !fileName.includes('\\')
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(fileName)
   );
+}
+
+function toListItem({
+  id,
+  title,
+  format,
+  mimeType,
+  category,
+}: FixtureManifestEntry): DocumentListItem {
+  return { id, title, format, mimeType, category };
 }
 
 function resolveFixtureDirectory(): string {
@@ -87,9 +96,11 @@ function resolveFixtureDirectory(): string {
 @Injectable()
 export class LocalDocumentsService {
   private readonly entries: FixtureManifestEntry[];
+  private readonly documentsDirectory: string;
 
   constructor() {
     const fixtureDirectory = resolveFixtureDirectory();
+    this.documentsDirectory = join(fixtureDirectory, 'documents');
     const manifestPath = join(fixtureDirectory, 'manifest.json');
     const rawManifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
@@ -113,10 +124,10 @@ export class LocalDocumentsService {
         );
       }
 
-      const documentPath = join(fixtureDirectory, 'documents', entry.fileName);
-      if (!existsSync(documentPath)) {
+      const documentPath = join(this.documentsDirectory, entry.fileName);
+      if (!lstatSync(documentPath, { throwIfNoEntry: false })?.isFile()) {
         throw new Error(
-          `Fixture file for "${entry.id}" was not found: ${documentPath}`,
+          `Expected a regular fixture file for "${entry.id}": ${documentPath}`,
         );
       }
 
@@ -127,15 +138,46 @@ export class LocalDocumentsService {
 
   listDocuments(): DocumentListResponse {
     return {
-      documents: this.entries.map(
-        ({ id, title, format, mimeType, category }): DocumentListItem => ({
-          id,
-          title,
-          format,
-          mimeType,
-          category,
-        }),
-      ),
+      documents: this.entries.map(toListItem),
     };
+  }
+
+  getMetadata(id: string): DocumentMetadata {
+    return {
+      ...toListItem(this.getEntry(id)),
+      policy: { access: 'read-only' },
+    };
+  }
+
+  async openContent(id: string) {
+    const entry = this.getEntry(id);
+    if (entry.category === 'office') {
+      throw new NotFoundException('Document preview is unavailable.');
+    }
+
+    const path = join(this.documentsDirectory, entry.fileName);
+    let file: FileHandle | undefined;
+    try {
+      if (!(await lstat(path)).isFile()) {
+        throw new Error('Expected a regular fixture file.');
+      }
+      file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      const stats = await file.stat();
+      if (!stats.isFile()) {
+        throw new Error('Expected a regular fixture file.');
+      }
+      return { file, size: stats.size, mimeType: entry.mimeType };
+    } catch {
+      await file?.close();
+      throw new NotFoundException('Document content is unavailable.');
+    }
+  }
+
+  private getEntry(id: string): FixtureManifestEntry {
+    const entry = this.entries.find((candidate) => candidate.id === id);
+    if (!entry) {
+      throw new NotFoundException('Document not found.');
+    }
+    return entry;
   }
 }

@@ -120,6 +120,19 @@
   text-transform: capitalize;
 }
 
+.preview {
+  border: 1px solid #d4e2f1;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  background: #edf4fb;
+  color: #245c8d;
+  cursor: pointer;
+}
+
+.preview:hover {
+  background: #e0ecf8;
+}
+
 .message {
   margin: 1.5rem 0 0;
   color: #52657a;
