@@ -54,9 +54,9 @@ export class OnlyOfficeService {
     const key = createHash('sha256')
       .update(JSON.stringify([id, size, modifiedAt]))
       .digest('hex');
-    const contentUrl = new URL(
+      const contentUrl = new URL(
       `/api/documents/${encodeURIComponent(id)}/onlyoffice-content`,
-      process.env.ONLYOFFICE_API_URL ?? 'http://api:3000',
+      process.env.ONLYOFFICE_API_URL ?? 'http://host.docker.internal:3000',
     );
     contentUrl.searchParams.set(
       'token',

@@ -65,14 +65,19 @@ All published ports bind to `127.0.0.1`. Stop the local stack with:
 docker compose down
 ```
 
-To run the UI and API directly with Node, use the committed fixtures.
+To run the UI and API directly with Node while keeping ONLYOFFICE in Docker,
+start only the document server first.
 
 ```powershell
 npm.cmd ci
+docker compose up -d onlyoffice
 npm.cmd run dev
 ```
 
-Choose **Preview** on a sample. Direct Node development supports the non-Office previews. Run the Compose stack to also preview Office documents. Stop the local dev servers before starting Compose on the same ports.
+Choose **Preview** on a sample. In this hybrid mode, ONLYOFFICE downloads Office
+fixtures from the host API through `host.docker.internal`. Keep the Compose
+`web` and `api` services stopped because the local development servers use the
+same ports.
 
 The browser loads ONLYOFFICE at `http://localhost:8080`. The ONLYOFFICE container fetches documents from `http://api:3000` on the Compose network. Change published ports in `.env` if needed. The API mounts the fixtures read-only, and JWT validation uses the same secret in the API and Document Server. The stack is intended for local synthetic fixtures.
 
