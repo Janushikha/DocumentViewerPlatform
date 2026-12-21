@@ -82,6 +82,10 @@
   background: #fff;
 }
 
+.office {
+  height: clamp(26rem, 72vh, 52rem);
+}
+
 .pagination {
   justify-content: center;
   margin-bottom: 1rem;

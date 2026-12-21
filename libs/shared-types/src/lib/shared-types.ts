@@ -30,6 +30,27 @@ export interface DocumentMetadata extends DocumentListItem {
   };
 }
 
+export type OfficeDocumentFormat = Extract<
+  DocumentFormat,
+  'docx' | 'xlsx' | 'pptx'
+>;
+
+export interface OnlyOfficeConfigResponse {
+  documentServerUrl: string;
+  config: {
+    documentType: 'word' | 'cell' | 'slide';
+    document: {
+      fileType: OfficeDocumentFormat;
+      key: string;
+      title: string;
+      url: string;
+      permissions: { edit: false };
+    };
+    editorConfig: { mode: 'view' };
+    token: string;
+  };
+}
+
 export interface HealthResponse {
   status: 'ok';
 }

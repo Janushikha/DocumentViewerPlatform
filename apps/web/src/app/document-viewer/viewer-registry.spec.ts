@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getViewer } from './viewer-registry';
 import { ImageViewer } from './viewers/image-viewer';
+import { OnlyOfficeViewer } from './viewers/onlyoffice-viewer';
 import { PdfViewer } from './viewers/pdf-viewer';
 import { TextViewer } from './viewers/text-viewer';
 
@@ -15,9 +16,9 @@ describe('viewer registry', () => {
     expect(getViewer('json')).toBe(TextViewer);
   });
 
-  it('leaves Office formats for the Office integration', () => {
-    expect(getViewer('docx')).toBeUndefined();
-    expect(getViewer('xlsx')).toBeUndefined();
-    expect(getViewer('pptx')).toBeUndefined();
+  it('routes Word, Excel, and PowerPoint to ONLYOFFICE', () => {
+    expect(getViewer('docx')).toBe(OnlyOfficeViewer);
+    expect(getViewer('xlsx')).toBe(OnlyOfficeViewer);
+    expect(getViewer('pptx')).toBe(OnlyOfficeViewer);
   });
 });

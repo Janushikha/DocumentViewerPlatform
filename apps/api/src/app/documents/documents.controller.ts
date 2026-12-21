@@ -7,16 +7,25 @@ import {
   HttpException,
   HttpStatus,
   Param,
+  Query,
   Res,
   StreamableFile,
 } from '@nestjs/common';
-import type { DocumentListResponse, DocumentMetadata } from '@org/shared-types';
+import type {
+  DocumentListResponse,
+  DocumentMetadata,
+  OnlyOfficeConfigResponse,
+} from '@org/shared-types';
 import { LocalDocumentsService } from './local-documents.service';
+import { OnlyOfficeService } from './onlyoffice.service';
 import { parsePdfRange } from './pdf-range';
 
 @Controller('documents')
 export class DocumentsController {
-  constructor(private readonly documentsService: LocalDocumentsService) {}
+  constructor(
+    private readonly documentsService: LocalDocumentsService,
+    private readonly onlyOffice: OnlyOfficeService,
+  ) {}
 
   @Get()
   listDocuments(): DocumentListResponse {
@@ -26,6 +35,32 @@ export class DocumentsController {
   @Get(':id')
   getMetadata(@Param('id') id: string): DocumentMetadata {
     return this.documentsService.getMetadata(id);
+  }
+
+  @Get(':id/onlyoffice-config')
+  @Header('Cache-Control', 'no-store')
+  getOnlyOfficeConfig(
+    @Param('id') id: string,
+  ): Promise<OnlyOfficeConfigResponse> {
+    return this.onlyOffice.getConfig(id);
+  }
+
+  @Get(':id/onlyoffice-content')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async getOnlyOfficeContent(
+    @Param('id') id: string,
+    @Query('token') token: unknown,
+  ): Promise<StreamableFile> {
+    const { file, size, mimeType } = await this.onlyOffice.openContent(
+      id,
+      token,
+    );
+    return new StreamableFile(file.createReadStream(), {
+      type: mimeType,
+      disposition: 'inline',
+      length: size,
+    });
   }
 
   @Get(':id/content')

@@ -85,9 +85,13 @@ export function DocumentViewerShell({
           {(!metadata || (Viewer && !previewReady)) && (
             <p role="status">Loading preview...</p>
           )}
-          {metadata && !Viewer && <p>Office previews are not available yet.</p>}
+          {metadata && !Viewer && <p>This file format has no preview.</p>}
           {metadata && Viewer && (
-            <div className={styles.stage} hidden={!previewReady}>
+            <div
+              className={styles.stage}
+              hidden={!previewReady && metadata.category !== 'office'}
+              aria-busy={!previewReady}
+            >
               <Viewer
                 document={metadata}
                 url={getDocumentContentUrl(metadata.id)}

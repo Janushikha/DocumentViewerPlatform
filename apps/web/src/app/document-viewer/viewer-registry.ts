@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { DocumentFormat, DocumentMetadata } from '@org/shared-types';
 import { ImageViewer } from './viewers/image-viewer';
+import { OnlyOfficeViewer } from './viewers/onlyoffice-viewer';
 import { PdfViewer } from './viewers/pdf-viewer';
 import { TextViewer } from './viewers/text-viewer';
 
@@ -19,6 +20,9 @@ const viewers: Partial<Record<DocumentFormat, ComponentType<ViewerProps>>> = {
   txt: TextViewer,
   csv: TextViewer,
   json: TextViewer,
+  docx: OnlyOfficeViewer,
+  xlsx: OnlyOfficeViewer,
+  pptx: OnlyOfficeViewer,
 };
 
 export function getViewer(format: DocumentFormat) {
