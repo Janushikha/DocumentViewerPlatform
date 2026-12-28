@@ -56,6 +56,12 @@ export type ClassifiableDocumentFormat = Extract<
   'txt' | 'csv' | 'json'
 >;
 
+export function isClassifiableFormat(
+  format: DocumentFormat,
+): format is ClassifiableDocumentFormat {
+  return format === 'txt' || format === 'csv' || format === 'json';
+}
+
 export type DocumentRiskLevel = 'low' | 'medium' | 'high';
 export type DocumentSensitivity = 'internal' | 'confidential' | 'restricted';
 export type DocumentClassificationCategory =

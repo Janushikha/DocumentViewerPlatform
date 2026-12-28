@@ -1,0 +1,3 @@
+Synthetic warehouse record for local testing
+Stock reference: 0710000000
+This value is an inventory reference used to demonstrate a phone-pattern false positive.

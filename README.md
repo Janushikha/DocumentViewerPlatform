@@ -4,6 +4,8 @@ A local-only proof of concept for browsing and previewing controlled sample docu
 
 The local catalogue previews PDF, PNG, JPEG, TXT, CSV, and JSON through the backend. Week 3 adds read-only DOCX, XLSX, and PPTX previews through ONLYOFFICE.
 
+Week 4 adds advisory classification and risk labels for TXT, CSV, and JSON fixtures.
+
 ## Architecture
 
 ```text
@@ -83,31 +85,40 @@ The browser loads ONLYOFFICE at `http://localhost:8080`. The ONLYOFFICE containe
 
 ## Fixtures
 
-`fixtures/manifest.json` maps stable IDs to synthetic files in `fixtures/documents/`. Use `npm.cmd run fixtures` to regenerate the nine fictional samples, including two PNG images.
+`fixtures/manifest.json` maps stable IDs to synthetic files in `fixtures/documents/`. Use `npm.cmd run fixtures` to regenerate the eleven fictional samples, including two PNG images.
 
 The API checks the manifest structure, duplicate IDs, safe filenames, and whether every listed fixture file exists before it starts.
 
-| Preview type | Sample IDs                         |
-| ------------ | ---------------------------------- |
-| PDF          | `sample-policy`                    |
-| Image        | `sample-image`, `sample-image-alt` |
-| Text         | `sample-notes`                     |
-| CSV          | `sample-records` (text preview)    |
-| JSON         | `sample-data` (formatted preview)  |
-| Word         | `sample-guide` (ONLYOFFICE)        |
-| Excel        | `sample-metrics` (ONLYOFFICE)      |
-| PowerPoint   | `sample-briefing` (ONLYOFFICE)     |
+| Preview type | Sample IDs                                                     |
+| ------------ | -------------------------------------------------------------- |
+| PDF          | `sample-policy`                                                |
+| Image        | `sample-image`, `sample-image-alt`                             |
+| Text         | `sample-notes`, `sample-risk-review`, `sample-stock-reference` |
+| CSV          | `sample-records` (text preview)                                |
+| JSON         | `sample-data` (formatted preview)                              |
+| Word         | `sample-guide` (ONLYOFFICE)                                    |
+| Excel        | `sample-metrics` (ONLYOFFICE)                                  |
+| PowerPoint   | `sample-briefing` (ONLYOFFICE)                                 |
+
+## Classification and risk detection
+
+Open any TXT, CSV, or JSON sample and select **Classify** under the preview. The panel shows the category, sensitivity, risk level, rule confidence, and explanations for matched patterns. Preview remains usable if classification fails.
+
+Try **Sample Risk Review** for synthetic examples of identifiers, email, Sri Lankan phone numbers, card-like values, credentials, URLs, and prompt-injection phrases. **Sample Stock Reference** intentionally contains an inventory ID shaped like a phone number. The resulting phone label demonstrates why findings are advisory and should be checked against the original document.
+
+The local mock provider uses deterministic rules and requires no API key. The API accepts fixture IDs from the manifest, analyzes up to 512 KiB of UTF-8 text, and keeps results in memory by document version. Responses contain labels and counts rather than matched values. The confidence score is a rule-based estimate. PDF, images, and Office documents are preview-only for this milestone.
 
 ## API
 
-| Method | Endpoint                                | Purpose                                                     |
-| ------ | --------------------------------------- | ----------------------------------------------------------- |
-| `GET`  | `/health`                               | API health                                                  |
-| `GET`  | `/api/documents`                        | List public catalogue metadata                              |
-| `GET`  | `/api/documents/:id`                    | Fetch public metadata and a mock read-only policy           |
-| `GET`  | `/api/documents/:id/content`            | Stream a non-Office fixture and support PDF byte ranges     |
-| `GET`  | `/api/documents/:id/onlyoffice-config`  | Create a signed, read-only Office preview configuration     |
-| `GET`  | `/api/documents/:id/onlyoffice-content` | Stream the Office fixture identified by a valid signed link |
+| Method | Endpoint                                | Purpose                                                           |
+| ------ | --------------------------------------- | ----------------------------------------------------------------- |
+| `GET`  | `/health`                               | API health                                                        |
+| `GET`  | `/api/documents`                        | List public catalogue metadata                                    |
+| `GET`  | `/api/documents/:id`                    | Fetch public metadata and a mock read-only policy                 |
+| `GET`  | `/api/documents/:id/content`            | Stream a non-Office fixture and support PDF byte ranges           |
+| `GET`  | `/api/documents/:id/onlyoffice-config`  | Create a signed, read-only Office preview configuration           |
+| `GET`  | `/api/documents/:id/onlyoffice-content` | Stream the Office fixture identified by a valid signed link       |
+| `POST` | `/api/documents/:id/classify`           | Classify a TXT, CSV, or JSON fixture and return advisory findings |
 
 Unknown IDs return `404`. The PDF endpoint serves one byte range at a time and returns `416` for a range outside the file. The mock policy describes the local demo's read-only behavior.
 

@@ -122,10 +122,12 @@ export interface RiskRuleEvaluation {
 }
 
 export function evaluateRiskRules(text: string): RiskRuleEvaluation {
-  const findings: DocumentRiskFinding[] = patternRules.flatMap((rule) => {
-    const count = countMatches(text, rule.pattern);
-    return count === 0 ? [] : [{ ...rule, count, pattern: undefined }];
-  });
+  const findings: DocumentRiskFinding[] = patternRules.flatMap(
+    ({ label, riskLevel, pattern, rationale }) => {
+      const count = countMatches(text, pattern);
+      return count === 0 ? [] : [{ label, riskLevel, count, rationale }];
+    },
+  );
   const cardCount = findCardLikeValues(text);
   if (cardCount > 0) {
     findings.push({

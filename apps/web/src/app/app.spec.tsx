@@ -5,7 +5,10 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import type { OnlyOfficeConfigResponse } from '@org/shared-types';
+import type {
+  DocumentClassificationResponse,
+  OnlyOfficeConfigResponse,
+} from '@org/shared-types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './app';
 
@@ -131,6 +134,81 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
+  it('keeps the preview visible when classification fails and lets the user retry', async () => {
+    const document = {
+      id: 'sample-stock-reference',
+      title: 'Sample Stock Reference',
+      format: 'txt',
+      mimeType: 'text/plain',
+      category: 'text',
+    };
+    const result: DocumentClassificationResponse = {
+      documentId: document.id,
+      documentVersion: 'demo-version',
+      provider: 'mock',
+      category: 'personal-data',
+      sensitivity: 'confidential',
+      riskLevel: 'medium',
+      confidence: 0.9,
+      labels: ['phone-number'],
+      findings: [
+        {
+          label: 'phone-number',
+          riskLevel: 'medium',
+          count: 1,
+          rationale: 'A Sri Lankan phone-number-like pattern was detected.',
+        },
+      ],
+      rationale: '1 configured risk pattern was detected.',
+      advisory: 'Advisory only. Verify findings against the original document.',
+    };
+    const fetchDocument = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ documents: [document] }))
+      .mockResolvedValueOnce(
+        Response.json({ ...document, policy: { access: 'read-only' } }),
+      )
+      .mockResolvedValueOnce(new Response('Stock reference: 0710000000'))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(Response.json(result));
+    vi.stubGlobal('fetch', fetchDocument);
+
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Preview Sample Stock Reference',
+      }),
+    );
+    const preview = await screen.findByText('Stock reference: 0710000000');
+    const classify = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Classify',
+    });
+    expect(fetchDocument).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(classify);
+    expect(classify.disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Classifying document...',
+    );
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Classification failed',
+    );
+    expect(preview.closest('[hidden]')).toBeNull();
+
+    fireEvent.click(classify);
+    expect(await screen.findByText('90%')).toBeTruthy();
+    expect(screen.getByText('medium')).toBeTruthy();
+    expect(screen.getByText('phone number')).toBeTruthy();
+    expect(screen.getByText(result.rationale)).toBeTruthy();
+    expect(screen.getByText(result.advisory)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(preview.closest('[hidden]')).toBeNull();
+    expect(fetchDocument).toHaveBeenLastCalledWith(
+      expect.stringMatching(/\/sample-stock-reference\/classify$/),
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
   it('opens a read-only Office preview and retries after a viewer outage', async () => {
     const document = {
       id: 'sample-guide',
@@ -180,6 +258,7 @@ describe('App', () => {
       await screen.findByRole('button', { name: 'Simulate Office ready' }),
     );
     expect(screen.getByText('Office editor in view mode')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Classify' })).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
     expect(fetchDocument.mock.calls[4]?.[0]).toMatch(
       /\/api\/documents\/sample-guide\/onlyoffice-config$/,

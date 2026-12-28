@@ -8,8 +8,8 @@ import {
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { isClassifiableFormat } from '@org/shared-types';
 import type {
-  ClassifiableDocumentFormat,
   DocumentCategory,
   DocumentFormat,
   DocumentListItem,
@@ -18,11 +18,6 @@ import type {
 } from '@org/shared-types';
 
 const maximumAnalysisBytes = 512 * 1024;
-const classifiableFormats: readonly ClassifiableDocumentFormat[] = [
-  'txt',
-  'csv',
-  'json',
-];
 
 interface FixtureManifestEntry extends DocumentListItem {
   fileName: string;
@@ -83,12 +78,6 @@ function toListItem({
   category,
 }: FixtureManifestEntry): DocumentListItem {
   return { id, title, format, mimeType, category };
-}
-
-function isClassifiableFormat(
-  format: DocumentFormat,
-): format is ClassifiableDocumentFormat {
-  return classifiableFormats.some((candidate) => candidate === format);
 }
 
 function resolveFixtureDirectory(): string {
