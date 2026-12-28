@@ -1,14 +1,28 @@
+import { createHash } from 'node:crypto';
 import { constants, existsSync, lstatSync, readFileSync } from 'node:fs';
 import { lstat, open, type FileHandle } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  PayloadTooLargeException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import type {
+  ClassifiableDocumentFormat,
   DocumentCategory,
   DocumentFormat,
   DocumentListItem,
   DocumentListResponse,
   DocumentMetadata,
 } from '@org/shared-types';
+
+const maximumAnalysisBytes = 512 * 1024;
+const classifiableFormats: readonly ClassifiableDocumentFormat[] = [
+  'txt',
+  'csv',
+  'json',
+];
 
 interface FixtureManifestEntry extends DocumentListItem {
   fileName: string;
@@ -69,6 +83,12 @@ function toListItem({
   category,
 }: FixtureManifestEntry): DocumentListItem {
   return { id, title, format, mimeType, category };
+}
+
+function isClassifiableFormat(
+  format: DocumentFormat,
+): format is ClassifiableDocumentFormat {
+  return classifiableFormats.some((candidate) => candidate === format);
 }
 
 function resolveFixtureDirectory(): string {
@@ -178,6 +198,35 @@ export class LocalDocumentsService {
     } catch {
       await file?.close();
       throw new NotFoundException('Document content is unavailable.');
+    }
+  }
+
+  async readAnalysisSource(id: string) {
+    const entry = this.getEntry(id);
+    if (!isClassifiableFormat(entry.format)) {
+      throw new UnprocessableEntityException(
+        'Risk classification supports TXT, CSV, and JSON fixtures only.',
+      );
+    }
+
+    const { file, size, modifiedAt } = await this.openContent(id);
+    try {
+      if (size > maximumAnalysisBytes) {
+        throw new PayloadTooLargeException(
+          'The document is too large for local risk classification.',
+        );
+      }
+
+      return {
+        document: toListItem(entry),
+        format: entry.format,
+        text: await file.readFile({ encoding: 'utf8' }),
+        version: createHash('sha256')
+          .update(JSON.stringify([id, size, modifiedAt]))
+          .digest('hex'),
+      };
+    } finally {
+      await file.close();
     }
   }
 
