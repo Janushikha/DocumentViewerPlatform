@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isClassifiableFormat } from '@org/shared-types';
 import type { DocumentListItem, DocumentMetadata } from '@org/shared-types';
 import {
   getDocumentContentUrl,
   getDocumentMetadata,
 } from '../services/documents-api';
+import { DocumentRiskPanel } from './document-risk-panel';
 import { getViewer } from './viewer-registry';
 import styles from './document-viewer.module.css';
 
@@ -102,6 +104,14 @@ export function DocumentViewerShell({
           )}
         </>
       )}
+      {metadata &&
+        (isClassifiableFormat(metadata.format) ? (
+          <DocumentRiskPanel key={metadata.id} documentId={metadata.id} />
+        ) : (
+          <p className={styles.advisory}>
+            Classification is available for TXT, CSV, and JSON.
+          </p>
+        ))}
     </section>
   );
 }

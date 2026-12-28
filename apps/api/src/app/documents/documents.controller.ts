@@ -5,17 +5,21 @@ import {
   Header,
   Headers,
   HttpException,
+  HttpCode,
   HttpStatus,
   Param,
+  Post,
   Query,
   Res,
   StreamableFile,
 } from '@nestjs/common';
 import type {
   DocumentListResponse,
+  DocumentClassificationResponse,
   DocumentMetadata,
   OnlyOfficeConfigResponse,
 } from '@org/shared-types';
+import { DocumentClassificationService } from './document-classification.service';
 import { LocalDocumentsService } from './local-documents.service';
 import { OnlyOfficeService } from './onlyoffice.service';
 import { parsePdfRange } from './pdf-range';
@@ -25,6 +29,7 @@ export class DocumentsController {
   constructor(
     private readonly documentsService: LocalDocumentsService,
     private readonly onlyOffice: OnlyOfficeService,
+    private readonly classification: DocumentClassificationService,
   ) {}
 
   @Get()
@@ -35,6 +40,15 @@ export class DocumentsController {
   @Get(':id')
   getMetadata(@Param('id') id: string): DocumentMetadata {
     return this.documentsService.getMetadata(id);
+  }
+
+  @Post(':id/classify')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  classifyDocument(
+    @Param('id') id: string,
+  ): Promise<DocumentClassificationResponse> {
+    return this.classification.classify(id);
   }
 
   @Get(':id/onlyoffice-config')

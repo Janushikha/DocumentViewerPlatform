@@ -70,6 +70,23 @@
   margin: 0 0 0.75rem;
 }
 
+.riskPanel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #dfe7ef;
+  border-radius: 0.75rem;
+}
+
+.riskPanel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.advisory {
+  color: #52657a;
+  font-size: 0.9rem;
+}
+
 .image,
 .pdf {
   display: block;

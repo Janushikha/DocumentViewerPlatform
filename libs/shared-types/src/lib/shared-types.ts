@@ -51,6 +51,51 @@ export interface OnlyOfficeConfigResponse {
   };
 }
 
+export type ClassifiableDocumentFormat = Extract<
+  DocumentFormat,
+  'txt' | 'csv' | 'json'
+>;
+
+export function isClassifiableFormat(
+  format: DocumentFormat,
+): format is ClassifiableDocumentFormat {
+  return format === 'txt' || format === 'csv' || format === 'json';
+}
+
+export type DocumentRiskLevel = 'low' | 'medium' | 'high';
+export type DocumentSensitivity = 'internal' | 'confidential' | 'restricted';
+export type DocumentClassificationCategory =
+  'general' | 'personal-data' | 'financial' | 'security' | 'mixed';
+export type DocumentRiskLabel =
+  | 'personal-identifier'
+  | 'email-address'
+  | 'phone-number'
+  | 'card-like-value'
+  | 'credential'
+  | 'url'
+  | 'prompt-injection';
+
+export interface DocumentRiskFinding {
+  label: DocumentRiskLabel;
+  riskLevel: Exclude<DocumentRiskLevel, 'low'>;
+  count: number;
+  rationale: string;
+}
+
+export interface DocumentClassificationResponse {
+  documentId: string;
+  documentVersion: string;
+  provider: 'mock';
+  category: DocumentClassificationCategory;
+  sensitivity: DocumentSensitivity;
+  riskLevel: DocumentRiskLevel;
+  confidence: number;
+  labels: DocumentRiskLabel[];
+  findings: DocumentRiskFinding[];
+  rationale: string;
+  advisory: string;
+}
+
 export interface HealthResponse {
   status: 'ok';
 }

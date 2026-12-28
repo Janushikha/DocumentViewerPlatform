@@ -2,10 +2,12 @@ import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import type {
+  DocumentClassificationResponse,
   DocumentListResponse,
   OnlyOfficeConfigResponse,
 } from '@org/shared-types';
 import { DocumentsModule } from './documents.module';
+import { LocalDocumentsService } from './local-documents.service';
 
 const testSecret = 'fixture-only-test-secret-for-office-preview';
 const officeContentAudience = 'document-viewer-onlyoffice-file';
@@ -36,7 +38,7 @@ describe('Document API', () => {
     const list = await fetch(url);
     expect(list.status).toBe(200);
     const { documents } = (await list.json()) as DocumentListResponse;
-    expect(documents).toHaveLength(9);
+    expect(documents).toHaveLength(11);
 
     const result = await fetch(`${url}/sample-policy`);
     expect(result.status).toBe(200);
@@ -120,6 +122,75 @@ describe('Document API', () => {
     expect(metadata.status).toBe(200);
     expect(content.status).toBe(404);
     await Promise.all([metadata.text(), content.text()]);
+  });
+
+  it.each([
+    ['sample-notes', 'general', 'low', []],
+    ['sample-records', 'general', 'low', []],
+    ['sample-data', 'general', 'low', []],
+    [
+      'sample-risk-review',
+      'mixed',
+      'high',
+      ['credential', 'card-like-value', 'prompt-injection'],
+    ],
+    ['sample-stock-reference', 'personal-data', 'medium', ['phone-number']],
+  ])(
+    'classifies %s and returns advisory risk labels',
+    async (id, category, riskLevel, labels) => {
+      const response = await fetch(`${url}/${id}/classify`, { method: 'POST' });
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const result = (await response.json()) as DocumentClassificationResponse;
+      expect(result).toMatchObject({
+        documentId: id,
+        documentVersion: expect.stringMatching(/^[0-9a-f]{64}$/),
+        provider: 'mock',
+        category,
+        riskLevel,
+        confidence: expect.any(Number),
+        advisory: expect.stringContaining('Advisory only'),
+      });
+      expect(result.labels).toEqual(
+        labels.length ? expect.arrayContaining(labels) : [],
+      );
+      expect(JSON.stringify(result)).not.toMatch(
+        /fixture-only-not-a-secret|trainee@example\.invalid|0710000000/,
+      );
+    },
+  );
+
+  it.each([
+    ['sample-policy', 422],
+    ['sample-guide', 422],
+    ['sample-image', 422],
+    ['unknown-document', 404],
+    ['../sample-notes', 404],
+  ])('rejects classification for %s', async (id, status) => {
+    const response = await fetch(`${url}/${encodeURIComponent(id)}/classify`, {
+      method: 'POST',
+    });
+    expect(response.status).toBe(status);
+    await response.text();
+  });
+
+  it('still streams the document if text extraction fails during classification', async () => {
+    const extraction = vi
+      .spyOn(app.get(LocalDocumentsService), 'readAnalysisSource')
+      .mockRejectedValueOnce(new Error('Simulated extraction failure'));
+    try {
+      const response = await fetch(`${url}/sample-notes/classify`, {
+        method: 'POST',
+      });
+      expect(response.status).toBe(500);
+      await response.text();
+
+      const content = await fetch(`${url}/sample-notes/content`);
+      expect(content.status).toBe(200);
+      expect(await content.text()).toContain('Synthetic sample notes');
+    } finally {
+      extraction.mockRestore();
+    }
   });
 
   it.each([

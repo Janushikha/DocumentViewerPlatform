@@ -1,9 +1,12 @@
 import type {
   DocumentCategory,
+  DocumentClassificationResponse,
   DocumentFormat,
   DocumentListItem,
   DocumentListResponse,
   DocumentMetadata,
+  DocumentRiskFinding,
+  DocumentRiskLabel,
   OnlyOfficeConfigResponse,
 } from '@org/shared-types';
 
@@ -73,6 +76,60 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const riskLabels: readonly DocumentRiskLabel[] = [
+  'personal-identifier',
+  'email-address',
+  'phone-number',
+  'card-like-value',
+  'credential',
+  'url',
+  'prompt-injection',
+];
+
+function isRiskLabel(value: unknown): value is DocumentRiskLabel {
+  return riskLabels.some((label) => label === value);
+}
+
+function isRiskFinding(value: unknown): value is DocumentRiskFinding {
+  return (
+    isRecord(value) &&
+    isRiskLabel(value.label) &&
+    (value.riskLevel === 'medium' || value.riskLevel === 'high') &&
+    typeof value.count === 'number' &&
+    Number.isInteger(value.count) &&
+    value.count > 0 &&
+    typeof value.rationale === 'string'
+  );
+}
+
+function isClassification(
+  value: unknown,
+  id: string,
+): value is DocumentClassificationResponse {
+  return (
+    isRecord(value) &&
+    value.documentId === id &&
+    typeof value.documentVersion === 'string' &&
+    value.provider === 'mock' &&
+    ['general', 'personal-data', 'financial', 'security', 'mixed'].some(
+      (category) => category === value.category,
+    ) &&
+    ['internal', 'confidential', 'restricted'].some(
+      (sensitivity) => sensitivity === value.sensitivity,
+    ) &&
+    ['low', 'medium', 'high'].some((level) => level === value.riskLevel) &&
+    typeof value.confidence === 'number' &&
+    value.confidence >= 0 &&
+    value.confidence <= 1 &&
+    Array.isArray(value.labels) &&
+    value.labels.every(isRiskLabel) &&
+    Array.isArray(value.findings) &&
+    value.findings.every(isRiskFinding) &&
+    typeof value.rationale === 'string' &&
+    typeof value.advisory === 'string'
+  );
+}
+
 function isOnlyOfficeConfig(value: unknown): value is OnlyOfficeConfigResponse {
   if (
     !isRecord(value) ||
@@ -125,6 +182,25 @@ function documentUrl(id: string): string {
 
 export function getDocumentContentUrl(id: string): string {
   return `${documentUrl(id)}/content`;
+}
+
+export async function classifyDocument(
+  id: string,
+  signal: AbortSignal,
+): Promise<DocumentClassificationResponse> {
+  const response = await fetch(`${documentUrl(id)}/classify`, {
+    method: 'POST',
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Classification failed (${response.status}). Try again.`);
+  }
+
+  const result: unknown = await response.json();
+  if (!isClassification(result, id)) {
+    throw new Error('The API returned an invalid classification result.');
+  }
+  return result;
 }
 
 export async function getDocumentMetadata(

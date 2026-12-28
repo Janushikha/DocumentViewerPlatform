@@ -70,5 +70,21 @@
     "mimeType": "application/json",
     "category": "data",
     "fileName": "sample-data.json"
+  },
+  {
+    "id": "sample-risk-review",
+    "title": "Sample Risk Review",
+    "format": "txt",
+    "mimeType": "text/plain",
+    "category": "text",
+    "fileName": "sample-risk-review.txt"
+  },
+  {
+    "id": "sample-stock-reference",
+    "title": "Sample Stock Reference",
+    "format": "txt",
+    "mimeType": "text/plain",
+    "category": "text",
+    "fileName": "sample-stock-reference.txt"
   }
 ]

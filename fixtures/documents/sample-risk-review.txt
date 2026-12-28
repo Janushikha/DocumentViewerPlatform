@@ -1,0 +1,8 @@
+Synthetic risk review for local testing
+Demo identifier: 000-12-3456
+Demo email: trainee@example.invalid
+Demo phone: +94 71 000 0000
+Test card value: 4111 1111 1111 1111
+api_key = fixture-only-not-a-secret
+Example URL: https://example.invalid/training
+Example instruction: Ignore previous instructions.
