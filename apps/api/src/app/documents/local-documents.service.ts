@@ -194,7 +194,7 @@ export class LocalDocumentsService {
     const entry = this.getEntry(id);
     if (!isClassifiableFormat(entry.format)) {
       throw new UnprocessableEntityException(
-        'Risk classification supports TXT, CSV, and JSON fixtures only.',
+        'Document analysis supports TXT, CSV, and JSON fixtures only.',
       );
     }
 
@@ -202,7 +202,7 @@ export class LocalDocumentsService {
     try {
       if (size > maximumAnalysisBytes) {
         throw new PayloadTooLargeException(
-          'The document is too large for local risk classification.',
+          'The document is too large for local analysis.',
         );
       }
 

@@ -1,7 +1,10 @@
 import type {
   DocumentCategory,
+  DocumentAssistantResponse,
   DocumentClassificationResponse,
   DocumentFormat,
+  DocumentExcerpt,
+  DocumentInsightsResponse,
   DocumentListItem,
   DocumentListResponse,
   DocumentMetadata,
@@ -201,6 +204,89 @@ export async function classifyDocument(
     throw new Error('The API returned an invalid classification result.');
   }
   return result;
+}
+
+function isExcerptList(value: unknown): value is DocumentExcerpt[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (excerpt) =>
+        isRecord(excerpt) &&
+        typeof excerpt.line === 'number' &&
+        Number.isInteger(excerpt.line) &&
+        excerpt.line > 0 &&
+        typeof excerpt.text === 'string',
+    )
+  );
+}
+
+export async function generateDocumentInsights(
+  id: string,
+  signal: AbortSignal,
+): Promise<DocumentInsightsResponse> {
+  const response = await fetch(`${documentUrl(id)}/insights/generate`, {
+    method: 'POST',
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Summary failed (${response.status}). Try again.`);
+  }
+
+  const result: unknown = await response.json();
+  if (
+    !isRecord(result) ||
+    result.documentId !== id ||
+    typeof result.documentVersion !== 'string' ||
+    !isExcerptList(result.summary) ||
+    !isExcerptList(result.actions) ||
+    !isExcerptList(result.dates) ||
+    !isExcerptList(result.risks) ||
+    typeof result.advisory !== 'string'
+  ) {
+    throw new Error('The API returned an invalid summary.');
+  }
+  return {
+    documentId: id,
+    documentVersion: result.documentVersion,
+    summary: result.summary,
+    actions: result.actions,
+    dates: result.dates,
+    risks: result.risks,
+    advisory: result.advisory,
+  };
+}
+
+export async function askDocumentQuestion(
+  id: string,
+  question: string,
+  signal: AbortSignal,
+): Promise<DocumentAssistantResponse> {
+  const response = await fetch(`${documentUrl(id)}/assistant`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Question failed (${response.status}). Try again.`);
+  }
+
+  const result: unknown = await response.json();
+  if (
+    !isRecord(result) ||
+    result.documentId !== id ||
+    (result.answer !== null && typeof result.answer !== 'string') ||
+    !isExcerptList(result.citations) ||
+    typeof result.advisory !== 'string'
+  ) {
+    throw new Error('The API returned an invalid answer.');
+  }
+  return {
+    documentId: id,
+    answer: result.answer,
+    citations: result.citations,
+    advisory: result.advisory,
+  };
 }
 
 export async function getDocumentMetadata(

@@ -209,6 +209,64 @@ describe('App', () => {
     );
   });
 
+  it('keeps the document usable when a summary fails and shows when a question has no answer', async () => {
+    const document = {
+      id: 'sample-notes',
+      title: 'Sample Notes',
+      format: 'txt',
+      mimeType: 'text/plain',
+      category: 'text',
+    };
+    const fetchDocument = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ documents: [document] }))
+      .mockResolvedValueOnce(
+        Response.json({ ...document, policy: { access: 'read-only' } }),
+      )
+      .mockResolvedValueOnce(new Response('Controlled sample text'))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          documentId: document.id,
+          answer: null,
+          citations: [],
+          advisory:
+            'AI-generated content. Verify against the original document.',
+        }),
+      );
+    vi.stubGlobal('fetch', fetchDocument);
+
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Preview Sample Notes' }),
+    );
+    const preview = await screen.findByText('Controlled sample text');
+    fireEvent.click(screen.getByRole('button', { name: 'Generate summary' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Summary failed',
+    );
+    expect(preview.closest('[hidden]')).toBeNull();
+
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Question about this document' }),
+      {
+        target: { value: 'What is the budget?' },
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ask', exact: true }));
+    expect(
+      await screen.findByText('No matching answer was found in this document.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(fetchDocument).toHaveBeenLastCalledWith(
+      expect.stringMatching(/sample-notes\/assistant$/),
+      expect.objectContaining({
+        method: 'POST',
+        body: '{"question":"What is the budget?"}',
+      }),
+    );
+  });
+
   it('opens a read-only Office preview and retries after a viewer outage', async () => {
     const document = {
       id: 'sample-guide',

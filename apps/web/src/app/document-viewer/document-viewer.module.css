@@ -70,16 +70,41 @@
   margin: 0 0 0.75rem;
 }
 
-.riskPanel {
+.riskPanel,
+.assistantPanel {
   margin-top: 1.25rem;
   padding: 1rem;
   border: 1px solid #dfe7ef;
   border-radius: 0.75rem;
 }
 
-.riskPanel h2 {
+.riskPanel h2,
+.assistantPanel h2 {
   margin: 0;
   font-size: 1.15rem;
+}
+
+.assistantForm {
+  margin-top: 1rem;
+}
+
+.assistantForm label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.assistantForm div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.assistantForm input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #d4e2f1;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  font: inherit;
 }
 
 .advisory {

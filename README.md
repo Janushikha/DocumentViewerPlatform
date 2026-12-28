@@ -5,6 +5,7 @@ A local-only proof of concept for browsing and previewing controlled sample docu
 The local catalogue previews PDF, PNG, JPEG, TXT, CSV, and JSON through the backend. Week 3 adds read-only DOCX, XLSX, and PPTX previews through ONLYOFFICE.
 
 Week 4 adds advisory classification and risk labels for TXT, CSV, and JSON fixtures.
+Week 5 adds mock summaries and questions about the open document, with source line references.
 
 ## Architecture
 
@@ -108,17 +109,25 @@ Try **Sample Risk Review** for synthetic examples of identifiers, email, Sri Lan
 
 The local mock provider uses deterministic rules and requires no API key. The API accepts fixture IDs from the manifest, analyzes up to 512 KiB of UTF-8 text, and keeps results in memory by document version. Responses contain labels and counts rather than matched values. The confidence score is a rule-based estimate. PDF, images, and Office documents are preview-only for this milestone.
 
+## Document assistant
+
+Open **Sample Notes** and choose **Generate summary** in the **Document assistant** panel. Then ask **What is the due date?**. The answer cites line 4 of the preview. You can also ask **What are the risks?** or **What action should I take?**.
+
+The mock provider works locally on TXT, CSV, and JSON. It takes short excerpts for summaries, recognizes labeled actions and risks and ISO-style dates, and uses keyword matches for questions. It keeps summaries in memory for the current document version and returns a no-answer state when there is no matching excerpt. It treats the fixture as data and filters recognized instruction-like phrases. The results and line references are advisory.
+
 ## API
 
-| Method | Endpoint                                | Purpose                                                           |
-| ------ | --------------------------------------- | ----------------------------------------------------------------- |
-| `GET`  | `/health`                               | API health                                                        |
-| `GET`  | `/api/documents`                        | List public catalogue metadata                                    |
-| `GET`  | `/api/documents/:id`                    | Fetch public metadata and a mock read-only policy                 |
-| `GET`  | `/api/documents/:id/content`            | Stream a non-Office fixture and support PDF byte ranges           |
-| `GET`  | `/api/documents/:id/onlyoffice-config`  | Create a signed, read-only Office preview configuration           |
-| `GET`  | `/api/documents/:id/onlyoffice-content` | Stream the Office fixture identified by a valid signed link       |
-| `POST` | `/api/documents/:id/classify`           | Classify a TXT, CSV, or JSON fixture and return advisory findings |
+| Method | Endpoint                                | Purpose                                                             |
+| ------ | --------------------------------------- | ------------------------------------------------------------------- |
+| `GET`  | `/health`                               | API health                                                          |
+| `GET`  | `/api/documents`                        | List public catalogue metadata                                      |
+| `GET`  | `/api/documents/:id`                    | Fetch public metadata and a mock read-only policy                   |
+| `GET`  | `/api/documents/:id/content`            | Stream a non-Office fixture and support PDF byte ranges             |
+| `GET`  | `/api/documents/:id/onlyoffice-config`  | Create a signed, read-only Office preview configuration             |
+| `GET`  | `/api/documents/:id/onlyoffice-content` | Stream the Office fixture identified by a valid signed link         |
+| `POST` | `/api/documents/:id/classify`           | Classify a TXT, CSV, or JSON fixture and return advisory findings   |
+| `POST` | `/api/documents/:id/insights/generate`  | Generate and cache versioned summary, actions, dates, and risks     |
+| `POST` | `/api/documents/:id/assistant`          | Answer a question about this document using `{ "question": "..." }` |
 
 Unknown IDs return `404`. The PDF endpoint serves one byte range at a time and returns `416` for a range outside the file. The mock policy describes the local demo's read-only behavior.
 
@@ -133,6 +142,15 @@ npm.cmd run check
 ```
 
 This checks formatting, linting, unit tests, and production builds. The same checks run in GitHub Actions on pushes to `main` and pull requests. The workflow does not build or publish a deployment image.
+
+Run the browser tests separately. The tests start their own API and web servers on ports 5300 and 5273.
+
+```powershell
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
+```
+
+If you already have Microsoft Edge, you can set `$env:E2E_BROWSER_CHANNEL = 'msedge'` instead of installing Chromium. To include the DOCX browser test, start `docker compose up -d onlyoffice` with the JWT secret in `.env`, then set `$env:E2E_ONLYOFFICE = '1'` before running the tests. This case uses Docker Desktop's `host.docker.internal` to reach the test API.
 
 For the Office demo, open **Sample Guide**, **Sample Metrics**, and **Sample Briefing** in the browser. To check recovery, return to the catalogue, stop ONLYOFFICE with `docker compose stop onlyoffice`, and open an Office sample. Start it again with `docker compose up -d onlyoffice`, wait for its health check, and click **Retry**.
 

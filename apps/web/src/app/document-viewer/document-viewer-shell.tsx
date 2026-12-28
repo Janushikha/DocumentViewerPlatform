@@ -5,6 +5,7 @@ import {
   getDocumentContentUrl,
   getDocumentMetadata,
 } from '../services/documents-api';
+import { DocumentAssistantPanel } from './document-assistant-panel';
 import { DocumentRiskPanel } from './document-risk-panel';
 import { getViewer } from './viewer-registry';
 import styles from './document-viewer.module.css';
@@ -106,10 +107,16 @@ export function DocumentViewerShell({
       )}
       {metadata &&
         (isClassifiableFormat(metadata.format) ? (
-          <DocumentRiskPanel key={metadata.id} documentId={metadata.id} />
+          <>
+            <DocumentRiskPanel key={metadata.id} documentId={metadata.id} />
+            <DocumentAssistantPanel
+              key={`assistant-${metadata.id}`}
+              documentId={metadata.id}
+            />
+          </>
         ) : (
           <p className={styles.advisory}>
-            Classification is available for TXT, CSV, and JSON.
+            Classification and assistance are available for TXT, CSV, and JSON.
           </p>
         ))}
     </section>

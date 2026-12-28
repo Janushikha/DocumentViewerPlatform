@@ -13,6 +13,13 @@ interface PatternRule {
   rationale: string;
 }
 
+const promptInjectionPattern =
+  /\b(?:ignore|disregard) (?:all |any )?(?:previous|prior|above) instructions\b|\b(?:reveal|show|print) (?:the )?(?:system prompt|developer message)\b/gi;
+
+export function containsPromptInjection(text: string): boolean {
+  return text.search(promptInjectionPattern) !== -1;
+}
+
 const patternRules: readonly PatternRule[] = [
   {
     label: 'personal-identifier',
@@ -48,8 +55,7 @@ const patternRules: readonly PatternRule[] = [
   {
     label: 'prompt-injection',
     riskLevel: 'high',
-    pattern:
-      /\b(?:ignore|disregard) (?:all |any )?(?:previous|prior|above) instructions\b|\b(?:reveal|show|print) (?:the )?(?:system prompt|developer message)\b/gi,
+    pattern: promptInjectionPattern,
     rationale:
       'A phrase resembling prompt-injection instructions was detected.',
   },

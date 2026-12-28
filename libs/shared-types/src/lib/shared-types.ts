@@ -96,6 +96,30 @@ export interface DocumentClassificationResponse {
   advisory: string;
 }
 
+export const maximumAssistantQuestionLength = 300;
+
+export interface DocumentExcerpt {
+  line: number;
+  text: string;
+}
+
+export interface DocumentInsightsResponse {
+  documentId: string;
+  documentVersion: string;
+  summary: DocumentExcerpt[];
+  actions: DocumentExcerpt[];
+  dates: DocumentExcerpt[];
+  risks: DocumentExcerpt[];
+  advisory: string;
+}
+
+export interface DocumentAssistantResponse {
+  documentId: string;
+  answer: string | null;
+  citations: DocumentExcerpt[];
+  advisory: string;
+}
+
 export interface HealthResponse {
   status: 'ok';
 }

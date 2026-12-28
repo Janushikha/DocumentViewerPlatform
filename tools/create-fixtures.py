@@ -236,7 +236,11 @@ def write_pptx(path: Path) -> None:
 def main() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
     (FIXTURES / "sample-notes.txt").write_text(
-        "Synthetic sample notes\nFor local viewer testing only.\n",
+        "Synthetic sample notes\n"
+        "For local viewer testing only.\n"
+        "Action: Review the preview checklist.\n"
+        "Due date: 2027-01-15.\n"
+        "Risk: A stopped document server can delay the Office preview.\n",
         encoding="utf-8",
     )
     (FIXTURES / "sample-records.csv").write_text(

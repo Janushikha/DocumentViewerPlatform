@@ -5,7 +5,9 @@ import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
-  cacheDir: '../../node_modules/.vite/apps/web',
+  cacheDir: process.env.E2E_VITE
+    ? '../../node_modules/.vite/e2e-web'
+    : '../../node_modules/.vite/apps/web',
   server: {
     port: 5173,
     host: '0.0.0.0',

@@ -1,2 +1,5 @@
 Synthetic sample notes
 For local viewer testing only.
+Action: Review the preview checklist.
+Due date: 2027-01-15.
+Risk: A stopped document server can delay the Office preview.

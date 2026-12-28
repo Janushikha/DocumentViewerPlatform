@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -14,11 +15,14 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import type {
+  DocumentAssistantResponse,
+  DocumentInsightsResponse,
   DocumentListResponse,
   DocumentClassificationResponse,
   DocumentMetadata,
   OnlyOfficeConfigResponse,
 } from '@org/shared-types';
+import { DocumentAssistantService } from './document-assistant.service';
 import { DocumentClassificationService } from './document-classification.service';
 import { LocalDocumentsService } from './local-documents.service';
 import { OnlyOfficeService } from './onlyoffice.service';
@@ -30,6 +34,7 @@ export class DocumentsController {
     private readonly documentsService: LocalDocumentsService,
     private readonly onlyOffice: OnlyOfficeService,
     private readonly classification: DocumentClassificationService,
+    private readonly assistant: DocumentAssistantService,
   ) {}
 
   @Get()
@@ -49,6 +54,23 @@ export class DocumentsController {
     @Param('id') id: string,
   ): Promise<DocumentClassificationResponse> {
     return this.classification.classify(id);
+  }
+
+  @Post(':id/insights/generate')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  generateInsights(@Param('id') id: string): Promise<DocumentInsightsResponse> {
+    return this.assistant.generateInsights(id);
+  }
+
+  @Post(':id/assistant')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  answerQuestion(
+    @Param('id') id: string,
+    @Body('question') question: unknown,
+  ): Promise<DocumentAssistantResponse> {
+    return this.assistant.answerQuestion(id, question);
   }
 
   @Get(':id/onlyoffice-config')

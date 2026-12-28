@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "lint": "nx run-many -t lint --all",
     "test": "nx run-many -t test --projects=web,api",
+    "test:e2e": "npm run build && playwright test",
     "check": "npm run format:check && npm run lint && npm run test -- --run && npm run build"
   },
   "private": true,
@@ -29,6 +30,7 @@
     "@nx/vitest": "24.0.0",
     "@nx/web": "24.0.0",
     "@nx/webpack": "24.0.0",
+    "@playwright/test": "1.66.1",
     "@swc-node/register": "1.11.1",
     "@swc/cli": "~0.8.1",
     "@swc/core": "1.15.8",
